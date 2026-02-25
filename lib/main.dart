@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'section/login_section.dart';
 import 'section/table_display_section.dart';
+import 'section/tables_list_section.dart';
 import 'section/connection_status_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 // ...existing code...
 import 'service/connection_service.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
     url: 'http://localhost:8000',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE3NjI5ODMxMTUsImV4cCI6MTc5NDUxOTExNX0.WVD3R-sndfmKooBwWNf8krW1MLxVjKz5O-puFTiuliw',
+    anonKey:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE3NjI5ODMxMTUsImV4cCI6MTc5NDUxOTExNX0.WVD3R-sndfmKooBwWNf8krW1MLxVjKz5O-puFTiuliw',
   );
   final connectionService = SupabaseConnectionService();
   runApp(MyAppWithConnection(service: connectionService));
@@ -23,10 +24,18 @@ class MyAppWithConnection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.fromSeed(seedColor: Colors.deepPurple);
     return MaterialApp(
       title: 'Flutter Demo',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: colorScheme,
+        bottomNavigationBarTheme: BottomNavigationBarThemeData(
+          backgroundColor: colorScheme.surface,
+          selectedItemColor: colorScheme.primary,
+          unselectedItemColor: colorScheme.onSurfaceVariant,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
+          type: BottomNavigationBarType.fixed,
+        ),
       ),
       home: MainMenu(service: service),
     );
@@ -43,17 +52,36 @@ class MainMenu extends StatefulWidget {
 
 class _MainMenuState extends State<MainMenu> {
   int _selectedIndex = 0;
-
-  static final List<Widget> _pages = <Widget>[
-    Center(child: Text('Accueil', style: TextStyle(fontSize: 24))),
-    LoginSection(),
-    TableDisplaySection(tableName: 'server'), // Remplacez par le nom de votre table
-  ];
+  String _selectedTableName = 'server';
 
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
+  }
+
+  void _onTableSelected(String tableName) {
+    setState(() {
+      _selectedTableName = tableName;
+      _selectedIndex = 3;
+    });
+  }
+
+  Widget _buildCurrentPage() {
+    switch (_selectedIndex) {
+      case 0:
+        return const Center(
+          child: Text('Accueil', style: TextStyle(fontSize: 24)),
+        );
+      case 1:
+        return LoginSection();
+      case 2:
+        return TablesListSection(onTableSelected: _onTableSelected);
+      case 3:
+        return TableDisplaySection(tableName: _selectedTableName);
+      default:
+        return const SizedBox.shrink();
+    }
   }
 
   @override
@@ -68,17 +96,12 @@ class _MainMenuState extends State<MainMenu> {
           ),
         ],
       ),
-      body: _pages[_selectedIndex],
+      body: _buildCurrentPage(),
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Accueil',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.login),
-            label: 'Connexion',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Accueil'),
+          BottomNavigationBarItem(icon: Icon(Icons.login), label: 'Connexion'),
+          BottomNavigationBarItem(icon: Icon(Icons.list_alt), label: 'Tables'),
           BottomNavigationBarItem(
             icon: Icon(Icons.table_chart),
             label: 'Table',

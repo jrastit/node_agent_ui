@@ -41,6 +41,16 @@ class _TableDisplaySectionState extends State<TableDisplaySection> {
   }
 
   @override
+  void didUpdateWidget(covariant TableDisplaySection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tableName != widget.tableName) {
+      setState(() {
+        _tableDataFuture = _loadData();
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _tableDataFuture,

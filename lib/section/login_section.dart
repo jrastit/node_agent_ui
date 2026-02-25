@@ -13,21 +13,36 @@ class _LoginSectionState extends State<LoginSection> {
   bool _loading = false;
 
   Future<void> _login() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final response = await loginUser(_emailController.text, _passwordController.text);
+      final response = await loginUser(
+        _emailController.text,
+        _passwordController.text,
+      );
+      if (!mounted) return;
       if (response.session != null) {
         // Connexion réussie
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Connexion réussie !')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Connexion réussie !')));
       } else {
-        setState(() { _error = 'Email ou mot de passe incorrect.'; });
+        setState(() {
+          _error = 'Email ou mot de passe incorrect.';
+        });
       }
     } catch (e) {
-      setState(() { _error = e.toString(); });
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+      });
     } finally {
-      setState(() { _loading = false; });
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+      });
     }
   }
 
@@ -53,7 +68,9 @@ class _LoginSectionState extends State<LoginSection> {
           SizedBox(height: 16),
           ElevatedButton(
             onPressed: _loading ? null : _login,
-            child: _loading ? CircularProgressIndicator() : Text('Se connecter'),
+            child: _loading
+                ? CircularProgressIndicator()
+                : Text('Se connecter'),
           ),
         ],
       ),
