@@ -6,6 +6,7 @@ import 'section/connection_status_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 // ...existing code...
 import 'service/connection_service.dart';
+import 'service/supabase.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,6 +54,7 @@ class MainMenu extends StatefulWidget {
 class _MainMenuState extends State<MainMenu> {
   int _selectedIndex = 0;
   String _selectedTableName = 'server';
+  bool _isLoggingOut = false;
 
   void _onItemTapped(int index) {
     setState(() {
@@ -65,6 +67,33 @@ class _MainMenuState extends State<MainMenu> {
       _selectedTableName = tableName;
       _selectedIndex = 3;
     });
+  }
+
+  Future<void> _logout() async {
+    setState(() {
+      _isLoggingOut = true;
+    });
+
+    try {
+      await logoutUser();
+      if (!mounted) return;
+      setState(() {
+        _selectedIndex = 1;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Deconnexion reussie.')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur lors de la deconnexion: $error')),
+      );
+    } finally {
+      if (!mounted) return;
+      setState(() {
+        _isLoggingOut = false;
+      });
+    }
   }
 
   Widget _buildCurrentPage() {
@@ -90,6 +119,27 @@ class _MainMenuState extends State<MainMenu> {
       appBar: AppBar(
         title: const Text('Node Agent UI'),
         actions: [
+          AnimatedBuilder(
+            animation: widget.service,
+            builder: (context, _) {
+              final isConnected = widget.service.status == ConnectionStatus.ok;
+              if (!isConnected) {
+                return const SizedBox.shrink();
+              }
+
+              return TextButton.icon(
+                onPressed: _isLoggingOut ? null : _logout,
+                icon: _isLoggingOut
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.logout),
+                label: Text(_isLoggingOut ? 'Deconnexion...' : 'Deconnexion'),
+              );
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: ConnectionStatusWidget(service: widget.service),
